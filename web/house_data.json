@@ -1,0 +1,712 @@
+{
+ "coordinates": {
+  "north_bearing_of_plus_x_deg": 15
+ },
+ "levels": {
+  "floor_1": 0.0,
+  "floor_2": 3.9,
+  "floor_3": 7.5,
+  "roof_slab_top": 11.1,
+  "parapet_top": 12.2,
+  "front_terrace_wall_top": 12.0,
+  "front_yard": -0.35,
+  "sidewalk": -0.45
+ },
+ "grid_axes_x": {
+  "5": 1.15,
+  "4": 5.4,
+  "3": 7.8,
+  "2": 10.35,
+  "1": 15.5,
+  "street": 20.0
+ },
+ "solar_candidate_surfaces": [
+  {
+   "name": "main_roof",
+   "type": "flat RC slab",
+   "top_z": 11.1,
+   "usable_bbox": {
+    "x": [
+     6.05,
+     13.7
+    ],
+    "y": [
+     0.15,
+     4.85
+    ]
+   },
+   "outer_bbox": {
+    "x": [
+     5.9,
+     13.85
+    ],
+    "y": [
+     0.0,
+     5.0
+    ]
+   },
+   "edges": "parapets 1.1 m high (top z 12.2) on all four sides",
+   "note": "best surface; tilt panels toward -x (SSW, azimuth ~195°). The rear parapet and water tank are on the sunny (south) side, so they shade the strip just north of them; subtract obstructions listed below"
+  },
+  {
+   "name": "front_terrace_pergola",
+   "type": "steel frame with a 10 mm polycarbonate roof sheet (mái che khung thép 02, KT-41)",
+   "top_z": 10.81,
+   "usable_bbox": {
+    "x": [
+     13.85,
+     16.8
+    ],
+    "y": [
+     0.2,
+     4.8
+    ]
+   },
+   "outer_bbox": {
+    "x": [
+     13.85,
+     16.9
+    ],
+    "y": [
+     0.0,
+     5.0
+    ]
+   },
+   "edges": "hung at z 10.8 between stone-clad side walls that rise to z 12.0 on y=0 and y=5; open to the street side",
+   "note": "on the north side of the roof mass: the roof parapet (z 12.2) is 1.4 m above it to the south and the side walls 1.2 m on both sides; panels would replace or sit on the polycarbonate; light steel frame (50x100x1.2 box), structural capacity unverified"
+  },
+  {
+   "name": "front_yard_pergola",
+   "type": "steel frame with a 10 mm polycarbonate roof sheet (mái che khung thép 01, KT-40)",
+   "top_z": 2.96,
+   "usable_bbox": {
+    "x": [
+     15.5,
+     20.0
+    ],
+    "y": [
+     0.0,
+     5.0
+    ]
+   },
+   "edges": "on 400 posts on the yard walls (top z 2.45); the first 1.4 m (x < 16.9) is under the floor-2 overhang; the 3-storey house mass stands directly behind",
+   "note": "north of a 12 m building, in its shadow most of the year; poor candidate"
+  },
+  {
+   "name": "rear_terrace",
+   "type": "tiled terrace floor (sân thượng)",
+   "top_z": 7.48,
+   "usable_bbox": {
+    "x": [
+     1.3,
+     5.9
+    ],
+    "y": [
+     0.15,
+     4.85
+    ]
+   },
+   "outer_bbox": {
+    "x": [
+     1.15,
+     6.3
+    ],
+    "y": [
+     0.0,
+     5.0
+    ]
+   },
+   "parapet_height": 0.92,
+   "edges": "parapets 0.92 m; roof mass up to z 12.2 directly on the +x (north) side",
+   "note": "south-facing and open to the sun, except for the parapets and whatever stands on the neighbouring rear lot (unknown)"
+  }
+ ],
+ "cable_routes": [
+  {
+   "name": "cable_service_meter_to_TD_T1",
+   "layer": "Cables",
+   "carries": "EVN supply after the meter (owner's side)",
+   "spec": "per ME sheet E 11: CVV-1C 2 x 10 mm2 in HDPE DN32 to TD-T1's MCB-2P 50 A main",
+   "note": "down the pole from the meter, then in a duct laid with the yard works: under the sidewalk, along the grid-A side of the yard, and up inside wall A into TD-T1",
+   "length_m": 18.2,
+   "length_with_slack_m": 20.0,
+   "points": [
+    [
+     23.24,
+     0.0,
+     5.3
+    ],
+    [
+     23.3,
+     0.0,
+     -1.05
+    ],
+    [
+     20.0,
+     0.6,
+     -1.05
+    ],
+    [
+     19.6,
+     0.6,
+     -0.75
+    ],
+    [
+     14.4,
+     0.6,
+     -0.75
+    ],
+    [
+     13.75,
+     0.1,
+     -0.75
+    ],
+    [
+     13.75,
+     0.1,
+     1.25
+    ]
+   ]
+  },
+  {
+   "name": "cable_ac_TD_T1_to_inverter",
+   "layer": "Cables",
+   "carries": "GRID in (TD-T1 -> inverter) + LOAD/BACKUP out (inverter -> bypass switch -> TD-T1 busbar) + PE + RS485 smart-meter link",
+   "spec": "4 x 10 mm2 Cu (2 cores grid-in, 2 cores load-out; breakers of 40 A at most) + 10 mm2 PE in one heavy-duty PVC conduit D40, the RS485 smart-meter pair in its own D20, and one empty D40 with a draw wire as a spare",
+   "note": "new-build route, all concealed: from the bottom of the breaker box into wall B, down inside the wall through a sleeve cast in the terrace edge before waterproofing, past floor 2, across above the floor-1 ceiling with a pull box at each end, and down inside wall A into TD-T1. Nothing shows on the facade",
+   "length_m": 13.6,
+   "length_with_slack_m": 15.0,
+   "points": [
+    [
+     14.97,
+     4.77,
+     9.1
+    ],
+    [
+     14.97,
+     4.77,
+     8.94
+    ],
+    [
+     14.97,
+     4.9,
+     8.94
+    ],
+    [
+     14.4,
+     4.9,
+     8.94
+    ],
+    [
+     14.4,
+     4.9,
+     3.42
+    ],
+    [
+     13.75,
+     4.9,
+     3.42
+    ],
+    [
+     13.75,
+     0.1,
+     3.42
+    ],
+    [
+     13.75,
+     0.1,
+     1.75
+    ],
+    [
+     13.75,
+     0.2,
+     1.75
+    ]
+   ]
+  },
+  {
+   "name": "cable_pv_dc_array_to_isolator",
+   "layer": "Cables",
+   "carries": "PV string DC (+/-), 1 string of 8 modules, ~330 V / ~16 A working, open-circuit ~399 V (~409 V on a cool morning)",
+   "spec": "one bonded metal conduit D32 marked 'PV DC': 2 x 4 mm2 solar cable + 1 x 6 mm2 Cu bonding wire for the pergola steel and module frames; one empty D32 beside it as a spare; DC surge arresters (type 2) at both ends, because the run is longer than 10 m",
+   "note": "new-build route: from the array-end isolator through a sleeve in the floor-3 back wall under the roof beam, along wall B just below the roof beams, behind the ceiling or a cornice with a pull box in the altar room, then inside wall B down to the breaker box. It never goes over the roof, so it needs no hole in the waterproofing or the polycarbonate sheet, and it cuts no column. Keep it apart from the AC conduits",
+   "length_m": 11.4,
+   "length_with_slack_m": 12.6,
+   "points": [
+    [
+     6.25,
+     4.6,
+     9.47
+    ],
+    [
+     6.25,
+     4.6,
+     10.5
+    ],
+    [
+     6.25,
+     4.72,
+     10.5
+    ],
+    [
+     13.75,
+     4.72,
+     10.5
+    ],
+    [
+     13.75,
+     4.86,
+     10.5
+    ],
+    [
+     14.54,
+     4.86,
+     10.5
+    ],
+    [
+     14.54,
+     4.86,
+     9.04
+    ],
+    [
+     14.54,
+     4.74,
+     9.04
+    ],
+    [
+     14.75,
+     4.74,
+     9.04
+    ],
+    [
+     14.75,
+     4.74,
+     9.1
+    ]
+   ]
+  },
+  {
+   "name": "cable_inverter_to_breaker_box",
+   "layer": "Cables",
+   "carries": "inverter tails to the breaker box: PV DC in, GRID in and LOAD/BACKUP out",
+   "spec": "PVC trunking or conduit from the inverter's bottom glands up the street side into the box's bottom glands; 2 x 4 mm2 solar cable per string, 2 x 10 mm2 Cu grid-in, 2 x 10 mm2 Cu load-out",
+   "note": "short tails beside the inverter; nothing enters the box from the top",
+   "length_m": 1.3,
+   "length_with_slack_m": 1.4,
+   "points": [
+    [
+     15.05,
+     4.68,
+     8.3
+    ],
+    [
+     15.05,
+     4.68,
+     8.22
+    ],
+    [
+     15.2,
+     4.68,
+     8.22
+    ],
+    [
+     15.2,
+     4.68,
+     9.04
+    ],
+    [
+     15.05,
+     4.68,
+     9.04
+    ],
+    [
+     15.05,
+     4.68,
+     9.1
+    ]
+   ]
+  },
+  {
+   "name": "cable_battery_to_inverter",
+   "layer": "Cables",
+   "carries": "battery DC (51.2 V, up to ~120 A) + CAN/RS485 BMS link",
+   "spec": "2 x 35-50 mm2 as supplied by the battery maker; keep it this short",
+   "note": "battery and inverter stand side by side; low voltage / high current, so this run must stay ~1-2 m",
+   "length_m": 0.8,
+   "length_with_slack_m": 0.8,
+   "points": [
+    [
+     14.27,
+     4.64,
+     8.4
+    ],
+    [
+     14.41,
+     4.64,
+     8.4
+    ],
+    [
+     14.41,
+     4.64,
+     8.18
+    ],
+    [
+     14.69,
+     4.64,
+     8.18
+    ],
+    [
+     14.69,
+     4.64,
+     8.3
+    ]
+   ]
+  },
+  {
+   "name": "cable_earth_TD_T1_to_rods",
+   "layer": "Cables",
+   "carries": "main earth: TD-T1 earth bar to the yard earth-rod ring (the inverter PE rides in the AC conduit)",
+   "spec": "10 mm2 earth cable (16 mm2 if a lightning rod system is fitted), 4 copper-plated rods D16, L = 2.4 m, R <= 4 ohm, with a test joint",
+   "note": "down inside wall A and under the porch to the rod ring, laid with the foundations; also bond the foundation reinforcement before the pour",
+   "length_m": 17.4,
+   "length_with_slack_m": 19.2,
+   "points": [
+    [
+     13.75,
+     0.1,
+     1.25
+    ],
+    [
+     13.75,
+     0.1,
+     -0.65
+    ],
+    [
+     16.4,
+     0.8,
+     -0.65
+    ],
+    [
+     19.4,
+     0.8,
+     -0.65
+    ],
+    [
+     19.4,
+     4.2,
+     -0.65
+    ],
+    [
+     16.4,
+     4.2,
+     -0.65
+    ],
+    [
+     16.4,
+     0.8,
+     -0.65
+    ]
+   ]
+  },
+  {
+   "name": "cable_pv_dc_front_array_to_isolator",
+   "layer": "Solar Front",
+   "carries": "PV string 2 DC (+/-): 4 front modules into the inverter's second MPPT",
+   "spec": "2 x 6 mm2 solar cable in a bonded metal conduit D25, built in empty now with a draw wire and a sealed cap; needs an inverter with 2 MPPTs whose minimum operating voltage is below ~150 V",
+   "note": "new-build route: under the rear edge of the front array, into the top of wall B through a weatherproof downturned entry, and down inside the wall to the bottom of the breaker box",
+   "length_m": 4.6,
+   "length_with_slack_m": 5.0,
+   "points": [
+    [
+     14.05,
+     4.7,
+     12.34
+    ],
+    [
+     14.62,
+     4.7,
+     12.34
+    ],
+    [
+     14.62,
+     4.86,
+     12.34
+    ],
+    [
+     14.62,
+     4.86,
+     8.99
+    ],
+    [
+     14.62,
+     4.7,
+     8.99
+    ],
+    [
+     14.85,
+     4.7,
+     8.99
+    ],
+    [
+     14.85,
+     4.7,
+     9.1
+    ]
+   ]
+  }
+ ],
+ "objects": [
+  {
+   "name": "ac_outdoor_OD01_T1",
+   "kind": "ac_outdoor_unit",
+   "bbox": {
+    "x": [
+     0.75,
+     1.05
+    ],
+    "y": [
+     1.6,
+     2.4
+    ],
+    "z": [
+     -0.15,
+     0.4
+    ]
+   }
+  },
+  {
+   "name": "sky2_curb",
+   "kind": "obstruction",
+   "bbox": {
+    "x": [
+     8.55,
+     9.6
+    ],
+    "y": [
+     2.0,
+     4.05
+    ],
+    "z": [
+     11.1,
+     12.2
+    ]
+   }
+  },
+  {
+   "name": "sky2_glass",
+   "kind": "obstruction",
+   "bbox": {
+    "x": [
+     8.55,
+     9.6
+    ],
+    "y": [
+     2.0,
+     4.05
+    ],
+    "z": [
+     12.2,
+     12.22
+    ]
+   }
+  },
+  {
+   "name": "sky1_curb",
+   "kind": "obstruction",
+   "bbox": {
+    "x": [
+     7.65,
+     10.5
+    ],
+    "y": [
+     0.2,
+     1.07
+    ],
+    "z": [
+     11.1,
+     12.0
+    ]
+   }
+  },
+  {
+   "name": "sky1_glass",
+   "kind": "obstruction",
+   "bbox": {
+    "x": [
+     7.65,
+     10.5
+    ],
+    "y": [
+     0.2,
+     1.07
+    ],
+    "z": [
+     12.0,
+     12.02
+    ]
+   }
+  },
+  {
+   "name": "water_tank_support_1",
+   "kind": "obstruction",
+   "bbox": {
+    "x": [
+     6.6,
+     7.8
+    ],
+    "y": [
+     3.2,
+     3.5
+    ],
+    "z": [
+     11.1,
+     11.4
+    ]
+   }
+  },
+  {
+   "name": "water_tank_support_2",
+   "kind": "obstruction",
+   "bbox": {
+    "x": [
+     6.6,
+     7.8
+    ],
+    "y": [
+     4.3,
+     4.6
+    ],
+    "z": [
+     11.1,
+     11.4
+    ]
+   }
+  },
+  {
+   "name": "water_tank",
+   "kind": "obstruction",
+   "bbox": {
+    "x": [
+     6.6,
+     7.8
+    ],
+    "y": [
+     3.3,
+     4.5
+    ],
+    "z": [
+     11.4,
+     13.4
+    ]
+   }
+  },
+  {
+   "name": "solar_water_heater_collector",
+   "kind": "obstruction",
+   "bbox": {
+    "x": [
+     6.641,
+     7.709
+    ],
+    "y": [
+     1.8,
+     2.95
+    ],
+    "z": [
+     11.16,
+     11.7
+    ]
+   }
+  },
+  {
+   "name": "solar_water_heater_tank",
+   "kind": "obstruction",
+   "bbox": {
+    "x": [
+     7.75,
+     8.0
+    ],
+    "y": [
+     1.8,
+     2.95
+    ],
+    "z": [
+     11.65,
+     11.95
+    ]
+   }
+  },
+  {
+   "name": "roof_hatch",
+   "kind": "obstruction",
+   "bbox": {
+    "x": [
+     6.6,
+     7.5
+    ],
+    "y": [
+     0.15,
+     1.05
+    ],
+    "z": [
+     11.1,
+     11.4
+    ]
+   }
+  },
+  {
+   "name": "vent_cap_wc2",
+   "kind": "obstruction",
+   "bbox": {
+    "x": [
+     13.25,
+     13.35
+    ],
+    "y": [
+     0.2,
+     0.3
+    ],
+    "z": [
+     11.1,
+     11.6
+    ]
+   }
+  },
+  {
+   "name": "ac_outdoor_bed3_T2",
+   "kind": "ac_outdoor_unit",
+   "bbox": {
+    "x": [
+     6.15,
+     6.45
+    ],
+    "y": [
+     1.7,
+     2.38
+    ],
+    "z": [
+     11.2,
+     11.75
+    ]
+   }
+  },
+  {
+   "name": "ac_outdoor_SHC_T2",
+   "kind": "ac_outdoor_unit",
+   "bbox": {
+    "x": [
+     6.15,
+     6.45
+    ],
+    "y": [
+     2.5,
+     3.18
+    ],
+    "z": [
+     11.2,
+     11.75
+    ]
+   }
+  }
+ ]
+}

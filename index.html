@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House 3D model — 5 × 20 m townhouse, Đà Nẵng</title>
+<meta name="description" content="Interactive 3D model of a 5 × 20 m three-storey townhouse in Đà Nẵng, built in Blender from its construction drawings. Roof and terrace dimensions, sun shadows and solar planning data.">
+<meta property="og:title" content="5 × 20 m townhouse — interactive 3D model">
+<meta property="og:description" content="Orbit the house, cut it open, move the sun, and read the rooftop dimensions.">
+<meta property="og:image" content="https://plainlab.github.io/house/assets/hero-aerial.webp">
+<style>
+  :root { color-scheme: light; font: 13px/1.4 system-ui, -apple-system, sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe6ee; }
+  #view { position: fixed; inset: 0; }
+  .panel {
+    position: fixed; background: rgba(255,255,255,.92); border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.12); padding: 10px 12px;
+  }
+  #controls { top: 12px; left: 12px; width: 210px; }
+  #controls h1 { font-size: 14px; margin: 0 0 8px; }
+  #controls h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #667; margin: 10px 0 4px; }
+  #controls label { display: block; cursor: pointer; padding: 1px 0; }
+  #controls button { margin: 2px 2px 0 0; padding: 3px 8px; border: 1px solid #bbc; border-radius: 4px; background: #fff; cursor: pointer; }
+  #controls button:hover { background: #eef; }
+  #info { bottom: 12px; left: 12px; min-width: 260px; max-width: 420px; white-space: pre-wrap; font: 12px/1.45 ui-monospace, Menlo, monospace; }
+  #legend { top: 12px; right: 12px; font-size: 12px; }
+  #metrics { bottom: 12px; right: 12px; width: 330px; display: none; }
+  #metrics.on { display: block; }
+  #metrics h3 { font-size: 13px; margin: 0 0 2px; }
+  #metrics .sub { color: #667; font-size: 11px; margin-bottom: 4px; }
+  #metrics table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  #metrics td { padding: 2px 0; border-bottom: 1px solid #eef0f3; }
+  #metrics td.v { text-align: right; font-weight: 600; white-space: nowrap; }
+  #metrics .total { font-size: 14px; display: flex; justify-content: space-between; padding: 6px 0 4px; border-top: 2px solid #223; }
+  #metrics .note { color: #667; font-size: 11px; margin-top: 4px; }
+  #metrics button { padding: 3px 10px; border: 1px solid #bbc; border-radius: 4px; background: #fff; cursor: pointer; }
+  #menu { display: none; top: 12px; left: 12px; padding: 8px 12px; font-weight: 600; cursor: pointer; border: 0; font-size: 14px; }
+  @media (max-width: 700px) {
+    #menu { display: block; }
+    #controls { display: none; top: 56px; max-height: calc(100vh - 70px); overflow: auto; }
+    #controls.open { display: block; }
+    #legend { display: none; }
+    #info { right: 12px; min-width: 0; max-width: none; font-size: 11px; }
+    #metrics { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 46vh; overflow: auto; font-size: 12px; }
+    #metrics.on ~ #info { display: none; }
+  }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="view"></div>
+
+<button id="menu" class="panel">☰ Controls</button>
+<div id="controls" class="panel">
+  <h1>House 3D model · new build</h1>
+  <h2>Layers</h2>
+  <div id="layers"></div>
+  <h2>Sample solar layout</h2>
+  <label><input type="checkbox" id="layer-Solar" checked> PV pergola · 8 × 640 Wp = 5.12 kWp</label>
+  <label><b><input type="checkbox" id="frameOnly"> Show only the steel frame</b></label>
+  <label><input type="checkbox" id="layer-SolarFront"> Front PV (later) · 4 × 600 Wp = 2.4 kWp</label>
+  <label><input type="checkbox" id="layer-Battery" checked> Battery 16 kWh + inverter (front terrace)</label>
+  <label><input type="checkbox" id="layer-BatteryShade" checked> Battery sun shade (proposal)</label>
+  <label><input type="checkbox" id="layer-RainScreen" checked> Louvred rain screen (proposal)</label>
+  <label><input type="checkbox" id="layer-Cables" checked> Cable routes, concealed (click one for length)</label>
+  <h2>Overlays</h2>
+  <label><b><input type="checkbox" id="layer-TerraceRC"> Rear terrace concrete (for the steel frame)</b></label>
+  <div id="rcKey" style="display:none;color:#667;font-size:12px"><span style="color:#ff4d00">■</span> beams, from drawings
+    <span style="color:#c026ff">■</span> posts and 10 cm parapet cap (corner post size assumed)</div>
+  <label><input type="checkbox" id="cutaway"> Cutaway (hide grid-B side)</label>
+  <label><input type="checkbox" id="zones" checked> Solar candidate surfaces</label>
+  <label><input type="checkbox" id="equipment" checked> Highlight equipment</label>
+  <label><input type="checkbox" id="grid"> Grid axes 1–5</label>
+  <label><b><input type="checkbox" id="dims"> Roof &amp; terrace dimensions</b></label>
+  <h2>Sun (Đà Nẵng, UTC+7)</h2>
+  <label>Date <input type="range" id="doy" min="1" max="365" style="width:120px"> <span id="doyLabel"></span></label>
+  <label>Time <input type="range" id="hour" min="5" max="19" step="0.25" style="width:120px"> <span id="hourLabel"></span></label>
+  <div id="sunInfo" style="color:#667;font-size:12px"></div>
+  <h2>Views</h2>
+  <button data-view="street">Street</button><button data-view="aerial">Aerial</button>
+  <button data-view="rear">Rear</button><button data-view="roof">Roof</button><button data-view="battery">Battery</button><button data-view="cables">Cables</button><button data-view="terraceRC">Terrace concrete</button>
+</div>
+
+<div id="legend" class="panel">
+  <div><span class="sw" style="background:#f5b301"></span>solar candidate surface</div>
+  <div><span class="sw" style="background:#e5484d"></span>roof obstruction</div>
+  <div><span class="sw" style="background:#3e8ef7"></span>AC outdoor unit</div>
+  <div><span class="sw" style="background:#9b51e0"></span>electrical panel / power point</div>
+  <div><span class="sw" style="background:#1f3a93"></span>PV array</div>
+  <div><span class="sw" style="background:#2fb36b"></span>battery</div>
+  <div><span class="sw" style="background:#ff8a1f"></span>inverter</div>
+  <div><span class="sw" style="background:#06b6d4"></span>water / drain pipe (mostly concealed)</div>
+  <div><span class="sw" style="background:#ec4899"></span>service shaft (hộp gen, per KT plans)</div>
+  <div style="margin-top:4px"><span class="sw" style="background:#1f1f21"></span>cable: EVN service
+    <span class="sw" style="background:#cc1f1a;margin-left:6px"></span>AC feeder</div>
+  <div><span class="sw" style="background:#f98c0d"></span>PV DC
+    <span class="sw" style="background:#8038bf;margin-left:6px"></span>battery DC
+    <span class="sw" style="background:#409e38;margin-left:6px"></span>earth</div>
+  <div style="margin-top:6px;color:#667">+x → street (faces N15°E) · red arrow = north<br>click an object for its extents</div>
+</div>
+
+<div id="metrics" class="panel">
+  <div id="metricsBody"></div>
+  <button id="copyMetrics">Copy for quote</button> <span id="copied" style="color:#2fb36b"></span>
+</div>
+
+<div id="info" class="panel">Click an object…</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const view = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdfe6ee);
+
+// Work in house coordinates: x to street, y across the lot, z up.
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+function fitFov() {
+  const aspect = innerWidth / innerHeight;
+  camera.fov = aspect < 1 ? Math.min(75, 40 / aspect * 0.85) : 40;
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+}
+fitFov();
+document.getElementById("menu").addEventListener("click", () =>
+  document.getElementById("controls").classList.toggle("open"));
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xf4f7ff, 0x8a8f80, 1.3));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.target.position.set(10, 2.5, 4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 150 });
+sun.shadow.bias = -0.0003;
+sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+
+// glTF is Y-up; rotating +90° about X restores the house's Z-up coordinates.
+const root = new THREE.Group();
+root.rotation.x = Math.PI / 2;
+scene.add(root);
+
+// ---- sun position (NOAA approximation) for the site
+const LAT = 16.0, LON = 108.25, TZ = 7;
+let NORTH_BEARING_X = 15;  // overwritten from house_data.json
+const D2R = Math.PI / 180;
+function solarPosition(doy, hour) {
+  const g = 2 * Math.PI / 365 * (doy - 1 + (hour - 12) / 24);
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g)
+    + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g)
+    - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const tst = hour * 60 + eqt + 4 * LON - 60 * TZ;
+  const ha = (tst / 4 - 180) * D2R, lat = LAT * D2R;
+  const alt = Math.asin(Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(ha));
+  const az = Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(lat) - Math.tan(decl) * Math.cos(lat)) + Math.PI;
+  return { alt, az };  // az: radians clockwise from north
+}
+function bearingToHouse(azRad) {
+  const t = -(azRad - NORTH_BEARING_X * D2R);  // house xy angle, counter-clockwise from +x
+  return [Math.cos(t), Math.sin(t)];
+}
+const doyEl = document.getElementById("doy"), hourEl = document.getElementById("hour");
+const now = new Date();
+doyEl.value = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5);
+hourEl.value = 10;
+function updateSun() {
+  const doy = +doyEl.value, hour = +hourEl.value;
+  const { alt, az } = solarPosition(doy, hour);
+  const [dx, dy] = bearingToHouse(az);
+  const c = Math.cos(Math.max(alt, 0.02));
+  sun.position.set(10 + dx * c * 60, 2.5 + dy * c * 60, 4 + Math.sin(Math.max(alt, 0.02)) * 60);
+  sun.intensity = alt > 0 ? 2.4 : 0;
+  const d = new Date(2026, 0, doy);
+  document.getElementById("doyLabel").textContent = d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const hh = Math.floor(hour), mm = Math.round((hour - hh) * 60);
+  document.getElementById("hourLabel").textContent = `${hh}:${String(mm).padStart(2, "0")}`;
+  document.getElementById("sunInfo").textContent =
+    alt > 0 ? `altitude ${(alt / D2R).toFixed(0)}°, azimuth ${(az / D2R).toFixed(0)}°` : "sun below horizon";
+}
+doyEl.addEventListener("input", updateSun);
+hourEl.addEventListener("input", updateSun);
+updateSun();
+
+// north arrow beside the street, in house coordinates
+const compass = new THREE.Group();
+scene.add(compass);
+function drawCompass() {
+  compass.clear();
+  const [nx, ny] = bearingToHouse(0);
+  const origin = new THREE.Vector3(24, -3, -0.4);
+  const dir = new THREE.Vector3(nx, ny, 0);
+  compass.add(new THREE.ArrowHelper(dir, origin, 3, 0xd22, 0.8, 0.5));
+  const n = textSprite("N", 0, 0);
+  n.position.copy(origin.clone().addScaledVector(dir, 3.6)).setZ(0.3);
+  compass.add(n);
+}
+
+const VIEWS = {
+  street: [[32, 9.5, 3.5], [16, 2.2, 6.2]],
+  aerial: [[34, -16, 24], [10, 2.5, 5]],
+  rear:   [[-13, -10, 17], [7, 2.5, 6]],
+  roof:   [[10, -9, 28], [10, 2.5, 11]],
+  battery: [[17.3, 0.9, 9.9], [15.0, 4.5, 8.2]],
+  cables: [[13, 31, 7.5], [12.5, 2.5, 6]],
+  frame: [[-3.5, -4.5, 13.5], [3.5, 2.5, 9.0]],
+  terraceRC: [[-3.5, -5, 14.5], [4, 2.6, 8.2]],
+  dims:   [[10.6, -10.5, 35], [10.6, 2.2, 9.5]],
+};
+function setView(name) {
+  const [p, t] = VIEWS[name];
+  camera.position.set(...p);
+  controls.target.set(...t);
+  controls.update();
+}
+setView("aerial");
+if (new URLSearchParams(location.search).has("dims")) {
+  document.getElementById("dims").checked = true;
+  setView("dims");
+}
+if (new URLSearchParams(location.search).has("frame")) {
+  document.getElementById("frameOnly").checked = true;
+  setView("frame");
+}
+
+const EQUIP_COLORS = {
+  obstruction: 0xe5484d, ac_outdoor_unit: 0x3e8ef7,
+  electrical_panel: 0x9b51e0, power_point: 0x9b51e0,
+  pv_array: 0x1f3a93, battery: 0x2fb36b, inverter: 0xff8a1f, plumbing: 0x06b6d4, evn_meter: 0x9b51e0, service_shaft: 0xec4899,
+};
+const LAYERS = ["Site", "Floor 1", "Floor 2", "Floor 3", "Roof"];
+const layerVisible = Object.fromEntries([...LAYERS, "Solar", "Battery", "Battery Shade", "Rain Screen", "Cables"].map(l => [l, true]));
+layerVisible["Solar Front"] = false;
+layerVisible["Terrace RC"] = false;
+// drawn through the slab and walls, which would otherwise hide the beams
+const RC_COLORS = { rc_beam: 0xff4d00, rc_post: 0xc026ff, rc_cap: 0xc026ff };
+const FRAME_PARTS = /^pv_(post|base_plate|beam|purlin|bearing)/;
+const meshes = [];
+const zoneGroup = new THREE.Group();
+const gridGroup = new THREE.Group();
+const dimGroup = new THREE.Group();
+const cablePick = new THREE.Group();
+scene.add(zoneGroup, gridGroup, dimGroup, cablePick);
+
+function refresh() {
+  const frameOnly = document.getElementById("frameOnly").checked;
+  const cut = document.getElementById("cutaway").checked;
+  const hl = document.getElementById("equipment").checked;
+  for (const m of meshes) {
+    const d = m.userData;
+    m.visible = frameOnly
+      ? FRAME_PARTS.test(d.name || m.name) || (d.layer === "Terrace RC" && layerVisible["Terrace RC"])
+      : layerVisible[d.layer] !== false && !(cut && d.side_B);
+    if (d.equipMat) m.material = hl ? d.equipMat : d.baseMat;
+  }
+  zoneGroup.visible = !frameOnly && document.getElementById("zones").checked;
+  gridGroup.visible = document.getElementById("grid").checked;
+  const dims = document.getElementById("dims").checked;
+  dimGroup.visible = dims;
+  document.getElementById("rcKey").style.display = layerVisible["Terrace RC"] ? "" : "none";
+  document.getElementById("metrics").classList.toggle("on", dims);
+}
+
+const layersDiv = document.getElementById("layers");
+for (const l of LAYERS) {
+  const lab = document.createElement("label");
+  lab.innerHTML = `<input type="checkbox" checked> ${l}`;
+  lab.firstChild.addEventListener("change", e => { layerVisible[l] = e.target.checked; refresh(); });
+  layersDiv.appendChild(lab);
+}
+for (const l of ["Solar", "Battery", "Cables"])
+  document.getElementById(`layer-${l}`).addEventListener("change", e => { layerVisible[l] = e.target.checked; refresh(); });
+document.getElementById("layer-BatteryShade").addEventListener("change", e => { layerVisible["Battery Shade"] = e.target.checked; refresh(); });
+document.getElementById("layer-RainScreen").addEventListener("change", e => { layerVisible["Rain Screen"] = e.target.checked; refresh(); });
+document.getElementById("layer-SolarFront").addEventListener("change", e => { layerVisible["Solar Front"] = e.target.checked; refresh(); });
+document.getElementById("layer-TerraceRC").addEventListener("change", e => { layerVisible["Terrace RC"] = e.target.checked; refresh(); });
+for (const id of ["cutaway", "zones", "equipment", "grid"])
+  document.getElementById(id).addEventListener("change", refresh);
+document.getElementById("frameOnly").addEventListener("change", e => {
+  if (e.target.checked) setView("frame");
+  refresh();
+});
+document.getElementById("dims").addEventListener("change", e => {
+  if (e.target.checked) setView("dims");
+  refresh();
+});
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.view === "cables") {
+    document.getElementById("cutaway").checked = true;
+    document.getElementById("layer-Cables").checked = true;
+    layerVisible.Cables = true;
+    refresh();
+  }
+  if (b.dataset.view === "terraceRC") {
+    document.getElementById("layer-TerraceRC").checked = true;
+    document.getElementById("zones").checked = false;
+    layerVisible["Terrace RC"] = true;
+    refresh();
+  }
+  setView(b.dataset.view);
+}));
+
+new GLTFLoader().load("web/house.glb", gltf => {
+  root.add(gltf.scene);
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    // custom properties live on the node; meshes may be its children
+    const ud = Object.keys(o.userData).length ? o.userData : o.parent.userData;
+    Object.assign(o.userData, ud);
+    o.castShadow = o.receiveShadow = true;
+    if (o.material.name === "glass" || o.material.name === "polycarbonate") {
+      o.material.transparent = true;
+      o.material.opacity = o.material.name === "glass" ? 0.3 : 0.35;
+      o.castShadow = false;
+    }
+    const rc = RC_COLORS[o.userData.kind];
+    if (rc) {
+      o.material = new THREE.MeshBasicMaterial({ color: rc, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false });
+      o.castShadow = o.receiveShadow = false;
+      o.renderOrder = 10;
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry),
+        new THREE.LineBasicMaterial({ color: rc, transparent: true, depthTest: false }));
+      edges.renderOrder = 11;
+      o.add(edges);
+    }
+    o.userData.baseMat = o.material;
+    const c = EQUIP_COLORS[o.userData.kind];
+    if (c) o.userData.equipMat = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 });
+    meshes.push(o);
+  });
+  refresh();
+});
+
+let CABLES = {};
+fetch("web/house_data.json", { cache: "no-cache" }).then(r => r.json()).then(data => {
+  CABLES = Object.fromEntries((data.cable_routes || []).map(c => [c.name, c]));
+  // cables are a few cm thick: invisible fat proxies make them clickable
+  const pickMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  for (const c of data.cable_routes || []) {
+    for (let i = 0; i + 1 < c.points.length; i++) {
+      const a = new THREE.Vector3(...c.points[i]), b = new THREE.Vector3(...c.points[i + 1]);
+      const len = a.distanceTo(b);
+      if (len < 1e-3) continue;
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, len, 6), pickMat);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      m.userData = { name: c.name, layer: c.layer || "Cables" };
+      cablePick.add(m);
+    }
+  }
+  if (data.coordinates.north_bearing_of_plus_x_deg != null) NORTH_BEARING_X = data.coordinates.north_bearing_of_plus_x_deg;
+  updateSun();
+  drawCompass();
+  for (const s of data.solar_candidate_surfaces) {
+    const { x, y } = s.usable_bbox;
+    const g = new THREE.PlaneGeometry(x[1] - x[0], y[1] - y[0]);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
+      color: 0xf5b301, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+    m.position.set((x[0] + x[1]) / 2, (y[0] + y[1]) / 2, s.top_z + 0.03);
+    m.userData = { name: s.name, kind: "solar_candidate_surface", info: s };
+    zoneGroup.add(m);
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0xc78a00 }));
+    edge.position.copy(m.position);
+    zoneGroup.add(edge);
+  }
+  const mat = new THREE.LineDashedMaterial({ color: 0x5566aa, dashSize: 0.3, gapSize: 0.2 });
+  for (const [label, x] of Object.entries(data.grid_axes_x)) {
+    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, -1.5, 0.02), new THREE.Vector3(x, 6.5, 0.02)]);
+    const line = new THREE.Line(g, mat);
+    line.computeLineDistances();
+    gridGroup.add(line);
+    gridGroup.add(textSprite(label, x, -2.1));
+  }
+  buildRoofMetrics(data);
+  refresh();
+});
+
+// ---- rooftop dimensions and areas for quoting
+const fmt = v => v.toFixed(2);
+function labelSprite(text, { size = 0.36, bg = "#fff", fg = "#1c1d1f", border = "#c78a00" } = {}) {
+  const pad = 14, fs = 44;
+  const c = document.createElement("canvas");
+  const ctx = c.getContext("2d");
+  ctx.font = `600 ${fs}px system-ui, -apple-system, sans-serif`;
+  const w = Math.ceil(ctx.measureText(text).width) + pad * 2, h = fs + pad * 1.4;
+  c.width = w; c.height = h;
+  ctx.font = `600 ${fs}px system-ui, -apple-system, sans-serif`;
+  ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(2, 2, w - 4, h - 4, 12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = fg; ctx.textBaseline = "middle"; ctx.fillText(text, pad, h / 2 + 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+  s.scale.set(size * w / h, size, 1);
+  s.renderOrder = 20;
+  return s;
+}
+function dimLine(a, b, label, color = 0xc78a00, labelOpts = {}) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const dir = B.clone().sub(A).normalize();
+  const tick = new THREE.Vector3(0, 0, 1).cross(dir).normalize().multiplyScalar(0.18);
+  const pts = [A, B,
+    A.clone().add(tick), A.clone().sub(tick), B.clone().add(tick), B.clone().sub(tick)];
+  const g = new THREE.BufferGeometry().setFromPoints(pts);
+  const line = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, depthTest: false }));
+  line.renderOrder = 19;
+  dimGroup.add(line);
+  const s = labelSprite(label, labelOpts);
+  s.position.copy(A.clone().add(B).multiplyScalar(0.5)).add(new THREE.Vector3(0, 0, 0.35));
+  dimGroup.add(s);
+}
+function freeArea(region, obstacles) {
+  // rasterise at 5 cm to subtract the union of obstruction footprints
+  const step = 0.05, [x0, x1] = region.x, [y0, y1] = region.y;
+  let free = 0;
+  for (let x = x0 + step / 2; x < x1; x += step)
+    for (let y = y0 + step / 2; y < y1; y += step)
+      if (!obstacles.some(o => x >= o.x[0] && x <= o.x[1] && y >= o.y[0] && y <= o.y[1])) free++;
+  return free * step * step;
+}
+let metricsText = "";
+function buildRoofMetrics(data) {
+  const byName = Object.fromEntries(data.solar_candidate_surfaces.map(s => [s.name, s]));
+  const L = r => r.x[1] - r.x[0], W = r => r.y[1] - r.y[0];
+  const lvl = v => `+${v.toFixed(2)} m`;
+  const SURFACES = [
+    { key: "rear_terrace", title: "Rear terrace · tiled floor", short: "Rear terrace", color: "#15803d",
+      sub: s => `Level ${lvl(s.top_z)} · 0.92 m parapets · floor-3 block on its north side`,
+      fixtures: "AC outdoor unit", widthAt: "inside" },
+    { key: "main_roof", title: "Main roof · concrete slab", short: "Main roof", color: "#b45309",
+      sub: s => `Level ${lvl(s.top_z)} · 1.10 m parapets all round`,
+      fixtures: "tank, heater, skylights, hatch", widthAt: "rear" },
+    { key: "front_terrace_pergola", title: "Front terrace pergola · polycarbonate roof", short: "Pergola roof", color: "#2563eb",
+      sub: s => `Level ${lvl(s.top_z)} · between the two side walls`, widthAt: "front" },
+  ];
+  const rows = [], lines = ["Roof & terrace dimensions (5 × 20 m townhouse, Đà Nẵng)"];
+  let totalClear = 0;
+  const row = (k, v) => `<tr><td>${k}</td><td class="v">${v}</td></tr>`;
+  for (const cfg of SURFACES) {
+    const s = byName[cfg.key];
+    if (!s) continue;
+    const c = s.usable_bbox, o = s.outer_bbox;
+    const col = new THREE.Color(cfg.color).getHex();
+    const parapet = s.parapet_height ?? (cfg.key === "main_roof" ? data.levels.parapet_top - s.top_z : 0);
+    const Z = s.top_z + parapet + 0.12;
+    const lo = { border: cfg.color };
+    dimLine([c.x[0], -0.55, Z], [c.x[1], -0.55, Z], `${fmt(L(c))} m${o ? " clear" : ""}`, col, lo);
+    if (o && cfg.key !== "front_terrace_pergola")
+      dimLine([o.x[0], -1.45, Z], [o.x[1], -1.45, Z], `${fmt(L(o))} m overall`, 0x6b7280, { border: "#9aa0a8" });
+    const wx = { rear: c.x[0] - 0.55, inside: c.x[0] + 0.9, front: c.x[1] + 0.55 }[cfg.widthAt];
+    dimLine([wx, c.y[0], Z], [wx, c.y[1], Z], `${fmt(W(c))} m${cfg.widthAt !== "front" ? " clear" : ""}`, col, lo);
+
+    // fixtures standing on this surface, as 2D footprints
+    const obstacles = data.objects
+      .filter(ob => ["obstruction", "ac_outdoor_unit"].includes(ob.kind))
+      .filter(ob => ob.bbox.z[0] < s.top_z + 1.0 && ob.bbox.z[1] > s.top_z + 0.01)
+      .filter(ob => ob.bbox.x[1] > c.x[0] && ob.bbox.x[0] < c.x[1] && ob.bbox.y[1] > c.y[0] && ob.bbox.y[0] < c.y[1])
+      .map(ob => ob.bbox);
+    const clear = L(c) * W(c), free = obstacles.length ? freeArea(c, obstacles) : clear;
+    totalClear += clear;
+
+    const label = labelSprite(`${cfg.short} ${clear.toFixed(1)} m²`, { size: 0.5, bg: cfg.color, fg: "#fff", border: cfg.color });
+    label.position.set((c.x[0] + c.x[1]) / 2 + (cfg.widthAt === "inside" ? 0.5 : 0), c.y[0] + 1.2, Z + 0.5);
+    dimGroup.add(label);
+
+    rows.push(`<h3 style="color:${cfg.color}">${cfg.title}</h3><div class="sub">${cfg.sub(s)}</div><table>
+      ${o && cfg.key !== "front_terrace_pergola" ? row("Overall (outer faces)", `${fmt(L(o))} × ${fmt(W(o))} m = ${(L(o) * W(o)).toFixed(1)} m²`) : ""}
+      ${row(o && cfg.key !== "front_terrace_pergola" ? "Clear inside parapets" : "Span", `${fmt(L(c))} × ${fmt(W(c))} m = ${clear.toFixed(1)} m²`)}
+      ${cfg.fixtures && obstacles.length ? row(`Free of ${cfg.fixtures}`, `≈ ${free.toFixed(1)} m²`) : ""}
+    </table>`);
+    lines.push(`${cfg.title} (${cfg.sub(s)}):`);
+    if (o && cfg.key !== "front_terrace_pergola") lines.push(`  overall ${fmt(L(o))} × ${fmt(W(o))} m = ${(L(o) * W(o)).toFixed(1)} m²`);
+    lines.push(`  clear ${fmt(L(c))} × ${fmt(W(c))} m = ${clear.toFixed(1)} m²`);
+    if (cfg.fixtures && obstacles.length) lines.push(`  free of ${cfg.fixtures} ≈ ${free.toFixed(1)} m²`);
+  }
+  document.getElementById("metricsBody").innerHTML = rows.join("") + `
+    <div class="total"><span>All three, clear</span><b>${totalClear.toFixed(1)} m²</b></div>
+    <div class="note">Length runs rear → street, width runs side to side. From the construction drawings, ±0.1–0.2 m. Measure on site before ordering.</div>`;
+  lines.push(`All three, clear: ${totalClear.toFixed(1)} m²`, "Dimensions from construction drawings, ±0.1–0.2 m.");
+  metricsText = lines.join("\n");
+}
+document.getElementById("copyMetrics").addEventListener("click", async () => {
+  await navigator.clipboard.writeText(metricsText);
+  const c = document.getElementById("copied");
+  c.textContent = "copied";
+  setTimeout(() => { c.textContent = ""; }, 1500);
+});
+
+function textSprite(text, x, y) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(32, 32, 28, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#5566aa"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#223"; ctx.font = "bold 30px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text === "street" ? "S" : text, 32, 34);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) }));
+  s.position.set(x, y, 0.5);
+  s.scale.set(0.9, 0.9, 1);
+  return s;
+}
+
+const info = document.getElementById("info");
+const ray = new THREE.Raycaster();
+let downAt = null;
+renderer.domElement.addEventListener("pointerdown", e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+  const p = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(p, camera);
+  const targets = [...meshes.filter(m => m.visible), ...(zoneGroup.visible ? zoneGroup.children.filter(c => c.isMesh) : []),
+                   ...(layerVisible.Cables && !document.getElementById("frameOnly").checked ? cablePick.children.filter(c => layerVisible[c.userData.layer] !== false) : [])];
+  // the concrete overlay is drawn on top of everything, so it is picked first too
+  const hit = ray.intersectObjects(targets.filter(m => RC_COLORS[m.userData.kind]), false)[0] || ray.intersectObjects(targets, false)[0];
+  if (!hit) { info.textContent = "Click an object…"; return; }
+  const o = hit.object;
+  const cr = CABLES[o.userData.name || o.name];
+  if (cr) {
+    info.textContent = `${cr.name}\nlength: ${cr.length_m} m (${cr.length_with_slack_m} m with 10% slack)\n` +
+      `carries: ${cr.carries}\n\nspec: ${cr.spec}\n\nroute: ${cr.note}`;
+    return;
+  }
+  const b = new THREE.Box3().setFromObject(o);
+  const f = v => v.toFixed(2).padStart(6);
+  const pt = hit.point;
+  info.textContent =
+    `${o.userData.name || o.name}\n` +
+    (o.userData.kind ? `kind:  ${o.userData.kind}\n` : "") +
+    (o.userData.layer ? `layer: ${o.userData.layer}\n` : "") +
+    `x: ${f(b.min.x)} … ${f(b.max.x)} m\n` +
+    `y: ${f(b.min.y)} … ${f(b.max.y)} m\n` +
+    `z: ${f(b.min.z)} … ${f(b.max.z)} m\n` +
+    `clicked at (${pt.x.toFixed(2)}, ${pt.y.toFixed(2)}, ${pt.z.toFixed(2)})` +
+    (o.userData.note ? `\n\n${o.userData.note}` : "") +
+    (o.userData.info ? `\n${o.userData.info.note}` : "");
+});
+
+addEventListener("resize", () => {
+  fitFov();
+  renderer.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
